@@ -1,0 +1,16 @@
+name: Link ticket
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, edited, synchronize]
+
+permissions: {}
+
+jobs:
+  link:
+    uses: lavaskin/workflows/.github/workflows/link-ticket.yml@main
+    with:
+      hub: guapish-hub
+    secrets:
+      token: ${{ secrets.TICKET_LINK_TOKEN }}
