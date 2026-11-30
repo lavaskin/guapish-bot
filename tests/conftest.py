@@ -1,47 +1,29 @@
 """Shared fixtures for the offline test suite.
 
 These tests exercise the real GuildPlayer / cog logic with fake voice clients
-and fake downloads, so no Discord connection, Firebase credentials, ffmpeg or
-network access is required.
+and fake downloads, and fake the API with respx, so no Discord connection, API,
+ffmpeg or network access is required.
 """
-import sys
 import threading
 import time
 import types
 from pathlib import Path
 
+import discord
 import pytest
 
-
-def _install_stubs():
-	"""Stub firebase/google so importing src.features does not need credentials."""
-	if 'firebase_admin' not in sys.modules:
-		firebase_admin = types.ModuleType('firebase_admin')
-		firebase_admin.credentials = types.SimpleNamespace(Certificate=lambda path: None)
-		firebase_admin.firestore = types.SimpleNamespace(
-			client=lambda: None,
-			CollectionReference=object,
-			DocumentReference=object,
-		)
-		firebase_admin.initialize_app = lambda cred: None
-		sys.modules['firebase_admin'] = firebase_admin
-
-	if 'google.cloud.firestore_v1.base_query' not in sys.modules:
-		base_query = types.ModuleType('google.cloud.firestore_v1.base_query')
-		base_query.FieldFilter = object
-		sys.modules.update({
-			'google': types.ModuleType('google'),
-			'google.cloud': types.ModuleType('google.cloud'),
-			'google.cloud.firestore_v1': types.ModuleType('google.cloud.firestore_v1'),
-			'google.cloud.firestore_v1.base_query': base_query,
-		})
+from src.features.music.track import Track
 
 
-_install_stubs()
+@pytest.fixture
+async def api():
+	"""The API client, with every call answered by a respx route the test sets up."""
+	from movie_fakes import FakeApi
 
-import discord  # noqa: E402
-
-from src.features.music.track import Track  # noqa: E402
+	fake = FakeApi()
+	with fake.router:
+		yield fake
+	await fake.client.close()
 
 
 @pytest.fixture(autouse=True)

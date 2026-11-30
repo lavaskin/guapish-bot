@@ -1,10 +1,12 @@
 """Export the movie requests and the last winner from Firestore to one JSON file.
 
-Reads the requests and metadata collections that DEV_MODE selects, with the
-bot's own firebase.json, and writes what the API's import needs. Dates are
-written as Firestore returns them: the API reads their wall-clock fields as
-US Central Time, which is what the bot saved.
+Reads the requests and metadata collections that DEV_MODE selects
+(REQUESTS_COLLECTION_* and METADATA_COLLECTION_*), with a firebase.json service
+account, and writes what the API's import needs. Dates are written as Firestore
+returns them: the API reads their wall-clock fields as US Central Time, which is
+what the bot saved.
 
+Needs the firestore-export dependencies: poetry install --with firestore-export
 Usage: python export_requests.py <file>
 """
 import json
@@ -13,8 +15,6 @@ from datetime import datetime
 from pathlib import Path
 
 from src.core.config import AppConfig
-from src.core.firebase import Firebase
-from src.features.movies.store import MoviesStore
 
 
 def _text(value) -> str | None:
@@ -64,16 +64,24 @@ def main(argv: list[str]) -> int:
 		print('Usage: python export_requests.py <file>', file=sys.stderr)
 		return 2
 
-	store = MoviesStore(Firebase(), AppConfig())
-	requests = [export_request(doc.id, doc.to_dict() or {}) for doc in store.get_requests_ref().stream()]
-	meta = store.get_metadata_doc().get()
+	# Imported here, so the offline tests can import this file without the firestore-export group.
+	from firebase_admin import credentials, firestore, initialize_app
+
+	config = AppConfig()
+	requests_collection = config.require_env('REQUESTS_COLLECTION')
+	metadata_collection = config.require_env('METADATA_COLLECTION')
+
+	initialize_app(credentials.Certificate('./firebase.json'))
+	db = firestore.client()
+	requests = [export_request(doc.id, doc.to_dict() or {}) for doc in db.collection(requests_collection).stream()]
+	meta = db.collection(metadata_collection).document('meta').get()
 	last_id = (meta.to_dict() or {}).get('last_id') if meta.exists else None
 
 	export = build_export(requests, last_id)
 	Path(argv[1]).write_text(json.dumps(export, indent='\t', ensure_ascii=False) + '\n', encoding='utf-8')
 
 	picked = sum(r['picked'] is True for r in export['requests'])
-	print(f'Exported {len(requests)} requests ({picked} picked) from {store.requests_collection}, '
+	print(f'Exported {len(requests)} requests ({picked} picked) from {requests_collection}, '
 		f'last winner {export["last_id"] or "(nobody)"}, to {argv[1]}')
 	return 0
 
