@@ -1,4 +1,5 @@
 """The API client: the bot token, which answers are shown to users, and the startup check."""
+import asyncio
 import types
 
 import httpx
@@ -50,6 +51,34 @@ async def test_anything_else_is_unavailable(api, response):
 		await api.client.call('GET', '/api/bot/requests')
 
 
+async def test_a_call_is_cut_off_at_its_timeout_however_the_time_is_spent(api):
+	async def stall(request):
+		await asyncio.sleep(5)
+		return httpx.Response(204)
+
+	api.router.get('/api/bot/requests').mock(side_effect=stall)
+
+	with pytest.raises(ApiUnavailable, match='took longer than 0.05s'):
+		await api.client.call('GET', '/api/bot/requests', timeout=0.05)
+
+
+async def test_a_failure_outside_httpxs_errors_is_unavailable(api):
+	# e.g. an out-of-range port in API_URL fails inside the connection with an OverflowError, wrapped in an ExceptionGroup.
+	api.router.get('/api/bot/requests').mock(side_effect=OverflowError('port out of range'))
+
+	with pytest.raises(ApiUnavailable):
+		await api.client.call('GET', '/api/bot/requests')
+
+
+async def test_a_malformed_url_leaves_the_bot_running_without_the_api():
+	client = GuapishApi('http://[::1', API_TOKEN)
+
+	assert (await client.check()).startswith(" ERR > API_URL 'http://[::1' is not a valid URL")
+	with pytest.raises(ApiUnavailable, match='was not sent'):
+		await client.call('GET', '/api/bot/requests')
+	await client.close()
+
+
 async def test_startup_check_reports_a_working_api(api):
 	api.router.get('/api/bot/check').respond(204)
 
@@ -60,6 +89,12 @@ async def test_startup_check_reports_a_refused_token(api):
 	api.router.get('/api/bot/check').respond(401, json={'error': "That isn't the bot token."})
 
 	assert await api.client.check() == f" ERR > The API at {API_URL} refused the bot token: GET /api/bot/check answered 401: \"That isn't the bot token.\""
+
+
+async def test_startup_check_reports_a_forbidden_token_as_refused(api):
+	api.router.get('/api/bot/check').respond(403)
+
+	assert (await api.client.check()).startswith(f' ERR > The API at {API_URL} refused the bot token: ')
 
 
 async def test_startup_check_reports_an_unreachable_api(api):

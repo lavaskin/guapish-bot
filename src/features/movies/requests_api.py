@@ -22,7 +22,7 @@ class MovieRequestsApi:
 	def __init__(self, api: GuapishApi):
 		self.api = api
 
-	async def see_user(self, user_id: str, user_name: str, *, timeout: float | None = None) -> None:
+	async def save_user_name(self, user_id: str, user_name: str, *, timeout: float | None = None) -> None:
 		await self.api.call('PUT', f'/api/bot/users/{user_id}', json={'discordUserName': user_name}, timeout=timeout)
 
 	async def add_request(self, user_id: str, user_name: str, title: str, year: int, *, timeout: float | None = None) -> MovieRequest:

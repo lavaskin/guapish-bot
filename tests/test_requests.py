@@ -1,4 +1,5 @@
 """/request, /requests and /myrequests: the API owns the rules, the bot shows what it answers."""
+import asyncio
 import json
 
 import httpx
@@ -118,6 +119,20 @@ async def test_requests_with_none_in_the_raffle(api):
 	await all_requests(api, ctx)
 
 	assert ctx.sent == [{'content': 'There are no current requests in the raffle.', 'embed': None, 'ephemeral': True, 'view': None}]
+
+
+async def test_requests_gives_up_on_a_stalled_api_in_time_to_say_so(api, monkeypatch):
+	async def stall(request):
+		await asyncio.sleep(5)
+		return httpx.Response(204)
+
+	monkeypatch.setattr(movies_cog, 'RESPOND_TIMEOUT', 0.05)
+	api.router.put('/api/bot/users/5').mock(side_effect=stall)
+	ctx = MovieContext()
+
+	await asyncio.wait_for(all_requests(api, ctx), 1)
+
+	assert ctx.contents == [UNREACHABLE]
 
 
 @pytest.mark.parametrize('failing', ['PUT', 'GET'])

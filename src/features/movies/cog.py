@@ -1,6 +1,6 @@
 import discord
 
-from src.core.api import ApiError, ApiUnavailable
+from src.core.api import ApiError, ApiFailure
 from src.core.bot import GuapishBot
 from src.core.pagination import PaginationView
 from src.features.movies.helpers import build_request_pages, format_user_requests, render_requests_page, rolled_embed
@@ -31,7 +31,7 @@ class MoviesCog(discord.Cog):
 
 		try:
 			request = await self.requests_api.add_request(user, ctx.author.name, title, year, timeout=RESPOND_TIMEOUT)
-		except (ApiError, ApiUnavailable) as error:
+		except ApiFailure as error:
 			await report(ctx, 'request', error)
 			return
 
@@ -45,9 +45,9 @@ class MoviesCog(discord.Cog):
 		sort: str = discord.Option(description='Sort requests by date added.', choices=['asc', 'desc'], default='desc'),
 	):
 		try:
-			await self.requests_api.see_user(str(ctx.author.id), ctx.author.name, timeout=RESPOND_TIMEOUT)
+			await self.requests_api.save_user_name(str(ctx.author.id), ctx.author.name, timeout=RESPOND_TIMEOUT)
 			requests = await self.requests_api.get_requests(sort, timeout=RESPOND_TIMEOUT)
-		except (ApiError, ApiUnavailable) as error:
+		except ApiFailure as error:
 			await report(ctx, 'requests', error)
 			return
 
@@ -75,13 +75,13 @@ class MoviesCog(discord.Cog):
 		uid = str(ctx.author.id)
 
 		try:
-			await self.requests_api.see_user(uid, ctx.author.name, timeout=RESPOND_TIMEOUT)
+			await self.requests_api.save_user_name(uid, ctx.author.name, timeout=RESPOND_TIMEOUT)
 			user_requests = await self.requests_api.get_user_requests(
 				uid,
 				exclude_last_winner=factor_in_weekly_odds.lower() == 'true',
 				timeout=RESPOND_TIMEOUT,
 			)
-		except (ApiError, ApiUnavailable) as error:
+		except ApiFailure as error:
 			await report(ctx, 'myrequests', error)
 			return
 
@@ -111,7 +111,7 @@ class MoviesCog(discord.Cog):
 				await self.undo_roll(error.request_id, f'request {error.request_id}')
 			await ctx.respond(UNREACHABLE_MESSAGE)
 			return
-		except (ApiError, ApiUnavailable) as error:
+		except ApiFailure as error:
 			await report(ctx, 'roll', error, ephemeral=False)
 			return
 
@@ -130,13 +130,13 @@ class MoviesCog(discord.Cog):
 	async def undo_roll(self, request_id: int, picked: str) -> None:
 		try:
 			await self.requests_api.undo_roll(request_id)
-		except (ApiError, ApiUnavailable) as error:
+		except ApiFailure as error:
 			print(f' ERR (roll) > Could not undo the roll of {picked}, it is picked but was never announced: {error}')
 			return
 		print(f'LOG > Undid the roll of {picked}')
 
 
-async def report(ctx, command: str, error: ApiError | ApiUnavailable, *, ephemeral: bool = True) -> None:
+async def report(ctx, command: str, error: ApiFailure, *, ephemeral: bool = True) -> None:
 	"""Show the API's refusal as it worded it, or say the request list can't be reached."""
 	if isinstance(error, ApiError):
 		print(f'LOG > ({command}) Refused for {ctx.author.name}: {error.message}')
