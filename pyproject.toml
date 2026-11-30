@@ -9,7 +9,7 @@ package-mode = false
 python = ">=3.10,<3.15"
 py-cord = {version = "^2.8", extras = ["voice"]}
 python-dotenv = "^1.0.1"
-firebase-admin = "^6.5.0"
+httpx = "^0.28"
 # `default` pulls in yt-dlp-ejs (the YouTube challenge solver, pinned to match
 # each yt-dlp release). It also needs a JS runtime on PATH; deno is recommended.
 yt-dlp = {version = ">=2026.8.19", extras = ["default"]}
@@ -18,6 +18,14 @@ curl-cffi = ">=0.10,<0.16"
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0"
 pytest-asyncio = "^1.0"
+respx = "^0.22"
+
+# Only export_requests.py uses Firestore: poetry install --with firestore-export
+[tool.poetry.group.firestore-export]
+optional = true
+
+[tool.poetry.group.firestore-export.dependencies]
+firebase-admin = "^6.5.0"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
