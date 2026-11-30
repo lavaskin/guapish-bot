@@ -39,7 +39,7 @@ else** rather than silently falling back to production.
 
 ## Exporting movie requests
 
-`export_requests.py` writes every movie request in Firestore, and the last winner, to one JSON file, for the API's `import-requests` command when the bot moves its requests from Firestore to the API. It reads the collections `DEV_MODE` selects, with the same `.env` and `firebase.json` as the bot, and changes nothing in Firestore.
+`export_requests.py` writes every movie request in Firestore, and the last winner, to one JSON file, for the API to import when the bot moves its requests from Firestore to the API. It reads the collections `DEV_MODE` selects, with the same `.env` and `firebase.json` as the bot, and changes nothing in Firestore.
 
 ```bash
 poetry run python export_requests.py requests.json

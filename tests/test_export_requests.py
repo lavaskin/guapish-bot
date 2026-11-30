@@ -26,6 +26,14 @@ def test_missing_or_unreadable_fields_are_kept_for_the_import_to_report():
 	}
 
 
+def test_a_year_or_picked_of_the_wrong_kind_is_written_as_it_is():
+	exported = export_request('abc', {'year': 1995.5, 'picked': 'false'})
+
+	assert (exported['year'], exported['picked']) == ('1995.5', 'false')
+	assert export_request('abc', {'year': True})['year'] == 'True'
+	assert export_request('abc', {'year': 1995.0})['year'] == 1995
+
+
 def test_the_export_has_the_last_winner_and_the_requests_oldest_first():
 	export = build_export([
 		export_request('b', {'date': datetime(2026, 2, 1, tzinfo=timezone.utc)}),
