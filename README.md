@@ -37,6 +37,16 @@ To join the Discord server, subscribe to the [GUAPISH Patreon](https://www.patre
 `true/false`, `1/0`, `yes/no`, `on/off` in any case, and **fails fast on anything
 else** rather than silently falling back to production.
 
+## Exporting movie requests
+
+`export_requests.py` writes every movie request in Firestore, and the last winner, to one JSON file, for the API to import when the bot moves its requests from Firestore to the API. It reads the collections `DEV_MODE` selects, with the same `.env` and `firebase.json` as the bot, and changes nothing in Firestore.
+
+```bash
+poetry run python export_requests.py requests.json
+```
+
+Stop the bot first, so nothing is requested or rolled after the export. Each request keeps its Firestore document id, user id and name, title, year, whether it's been picked, and its date as Firestore returns it. `requests.json` is git-ignored, since it holds Discord user ids and names.
+
 ## Tests
 
 An offline test suite covers the feature cogs and shared core. Discord, Firestore
@@ -60,6 +70,7 @@ poetry install --with dev
 - `tests/test_roll.py` — `/roll` never leaves a pick marked without announcing it,
   and the pick card's copy
 - `tests/test_config.py` — environment parsing
+- `tests/test_export_requests.py` — the movie request export's file
 
 ### When `/play` starts failing
 
@@ -71,6 +82,7 @@ run it again.
 ## Project structure
 
 - `bot.py` — process entry; loads shared events and feature cogs
+- `export_requests.py` — one-off export of the movie requests from Firestore
 - `src/core/` — shared bot, config, firebase, pagination
 - `src/features/` — one package per feature; register new cogs in `FEATURES`
 - `tests/` — offline suite (`./test`)
