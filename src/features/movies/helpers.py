@@ -1,8 +1,9 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import discord
 
-from src.features.movies.movie_request import MovieRequestModel
+from src.features.movies.movie_request import MovieRequest, Roll, UserRequests
 
 
 REQUESTS_PAGE_MAX_LINES = 25
@@ -10,16 +11,14 @@ REQUESTS_PAGE_MAX_CHARS = 1600
 REQUEST_TITLE_MAX_CHARS = 150
 ROLL_COLOR = 0xF1C40F
 
+# Requests reset at the start of each month in US Central Time, so their dates are shown in it too.
+REQUESTS_ZONE = ZoneInfo('America/Chicago')
 
-def get_months_since(date: datetime) -> int:
-	now = datetime.now()
-	return (now.year - date.year) * 12 + (now.month - date.month)
 
-def get_request_entries(request: MovieRequestModel) -> int:
-	months = get_months_since(request.date)
-	if months >= 12:
-		months += ((months - 12) * 2)
-	return months + 1
+def format_odds(odds: float) -> str:
+	"""The API's odds as it rounded them: one decimal place, or one significant figure below 0.05%."""
+	text = f'{odds:.10f}'.rstrip('0')
+	return text + '0' if text.endswith('.') else text
 
 def render_requests_page(page: str, page_index: int, total_pages: int) -> str:
 	header = f'**Current Raffle Requests ({page_index + 1}/{total_pages})**'
@@ -30,53 +29,56 @@ def truncate_request_title(title: str) -> str:
 		return title
 	return title[:REQUEST_TITLE_MAX_CHARS - 3].rstrip() + '...'
 
-def format_request_line(request: MovieRequestModel, index: int) -> str:
+def format_request_line(request: MovieRequest, index: int) -> str:
 	return f'{index}. {truncate_request_title(request.title)} ({request.year})'
 
 def format_request_date(date: datetime) -> str:
-	return f'{date:%B} {date.day}, {date.year}'
+	local = date.astimezone(REQUESTS_ZONE)
+	return f'{local:%B} {local.day}, {local.year}'
 
-def format_request_age(date: datetime) -> str:
-	months = get_months_since(date)
+def format_request_age(months: int) -> str:
 	if months <= 0:
 		return 'This month'
 	if months == 1:
 		return '1 month ago'
 	return f'{months} months ago'
 
-def rolled_embed(
-	request: MovieRequestModel,
-	*,
-	entries: int,
-	total_entries: int,
-	request_count: int,
-	roller_name: str,
-) -> discord.Embed:
+def format_user_requests(user_requests: UserRequests) -> str:
+	lines = [
+		f'1. {chance.request.title} ({chance.request.year}) [{format_odds(chance.odds)}%, {chance.months} months]'
+		for chance in user_requests.requests
+	]
+	lines.append(f'**Combined Chance**: {format_odds(user_requests.combined_odds)}%')
+	if user_requests.excluded_last_winner:
+		lines[-1] += ' *(Factoring in Weekly Odds)*'
+	return '\n'.join(lines)
+
+def rolled_embed(roll: Roll, *, roller_name: str) -> discord.Embed:
+	request = roll.request
 	embed = discord.Embed(
 		title=f'{truncate_request_title(request.title)} ({request.year})',
 		color=ROLL_COLOR,
 	)
 	embed.set_author(name='🎲 Raffle Roll')
-	embed.add_field(name='Requested by', value=request.user_name, inline=True)
+	embed.add_field(name='Requested by', value=request.discord_user_name, inline=True)
 	embed.add_field(
 		name='Added',
-		value=f'{format_request_date(request.date)}\n*{format_request_age(request.date)}*',
+		value=f'{format_request_date(request.date_requested)}\n*{format_request_age(roll.months)}*',
 		inline=True,
 	)
 
-	chance = round((entries / total_entries) * 100, 1)
-	entry_noun = 'entry' if total_entries == 1 else 'entries'
+	entry_noun = 'entry' if roll.total_entries == 1 else 'entries'
 	embed.add_field(
 		name='Odds',
-		value=f'{chance}%\n*{entries} of {total_entries} {entry_noun}*',
+		value=f'{format_odds(roll.odds)}%\n*{roll.entries} of {roll.total_entries} {entry_noun}*',
 		inline=True,
 	)
 
-	request_noun = 'request' if request_count == 1 else 'requests'
-	embed.set_footer(text=f'Rolled by {roller_name} • {request_count} {request_noun} in the draw')
+	request_noun = 'request' if roll.request_count == 1 else 'requests'
+	embed.set_footer(text=f'Rolled by {roller_name} • {roll.request_count} {request_noun} in the draw')
 	return embed
 
-def build_request_pages(requests: list[MovieRequestModel]) -> list[str]:
+def build_request_pages(requests: list[MovieRequest]) -> list[str]:
 	pages: list[str] = []
 	page_lines: list[str] = []
 	page_chars = 0

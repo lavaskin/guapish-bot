@@ -1,7 +1,7 @@
 """Environment parsing.
 
 A malformed DEV_MODE used to fall through to production silently, which meant a
-typo pointed the bot at the real token and the real Firestore collections.
+typo pointed the bot at the real token and the real API.
 """
 import pytest
 

@@ -17,6 +17,8 @@ class AppConfig:
 		self.bot_token = ''
 		self.allowed_rollers: list[str] = []
 		self.patreon_role = ''
+		self.api_url = ''
+		self.api_token = ''
 
 		self.load_env()
 
@@ -46,6 +48,8 @@ class AppConfig:
 		self.bot_token = self.env('BOT_TOKEN')
 		self.allowed_rollers = self.env_list('ALLOWED_ROLLERS', DEFAULT_ALLOWED_ROLLERS)
 		self.patreon_role = self.env('PATREON_ROLE')
+		self.api_url = self.env('API_URL')
+		self.api_token = self.env('API_TOKEN')
 
 	@staticmethod
 	def _parse_bool(value: str | None, *, default: bool, key: str = 'DEV_MODE') -> bool:
