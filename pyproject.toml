@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "guapish-bot"
-version = "1.0.0"
+version = "1.0.1"
 description = ""
 authors = ["lavaskin <lavaskin@gmail.com>"]
 package-mode = false
