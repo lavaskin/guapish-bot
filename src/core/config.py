@@ -28,12 +28,6 @@ class AppConfig:
 		suffix = 'DEV' if self.dev_mode else 'PROD'
 		return os.getenv(f'{key}_{suffix}', default)
 
-	def require_env(self, key: str) -> str:
-		value = self.env(key)
-		if not value:
-			raise ValueError(f'{key} must be set')
-		return value
-
 	def env_list(self, key: str, default: str | None = None) -> list[str]:
 		value = self.env(key, default)
 		if not value:

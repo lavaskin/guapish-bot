@@ -52,17 +52,6 @@ shows what the API answers. Music doesn't use the API.
   which listens on `http://localhost:5072` and takes the bot token
   `local-dev-bot-token`, and use those as `API_URL_DEV` and `API_TOKEN_DEV`.
 
-## Exporting movie requests
-
-`export_requests.py` writes every movie request in Firestore, and the last winner, to one JSON file, for the API to import when the bot moves its requests from Firestore to the API. It reads the collections `DEV_MODE` selects (`REQUESTS_COLLECTION_*` and `METADATA_COLLECTION_*` in `.env`), with a `firebase.json` service account file from the Firebase app, and changes nothing in Firestore. It's the only thing here that uses Firestore, so its dependencies are a group of their own.
-
-```bash
-poetry install --with firestore-export
-poetry run python export_requests.py requests.json
-```
-
-Stop the bot first, so nothing is requested or rolled after the export. Each request keeps its Firestore document id, user id and name, title, year, whether it's been picked, and its date as Firestore returns it. `requests.json` is git-ignored, since it holds Discord user ids and names.
-
 ## Tests
 
 An offline test suite covers the feature cogs and shared core. Discord and downloads
@@ -89,7 +78,6 @@ poetry install --with dev
   API, including its errors and an unreachable API
 - `tests/test_api.py` — the API client's error handling and the startup check
 - `tests/test_config.py` — environment parsing
-- `tests/test_export_requests.py` — the movie request export's file
 
 ### When `/play` starts failing
 
@@ -101,7 +89,6 @@ run it again.
 ## Project structure
 
 - `bot.py` — process entry; loads shared events and feature cogs
-- `export_requests.py` — one-off export of the movie requests from Firestore
 - `src/core/` — shared bot, config, API client, pagination
 - `src/features/` — one package per feature; register new cogs in `FEATURES`
 - `tests/` — offline suite (`./test`)

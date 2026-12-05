@@ -3,7 +3,3 @@ __pycache__
 .env
 .vscode
 .pytest_cache
-
-firebase.json
-
-requests.json

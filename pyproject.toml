@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "guapish-bot"
-version = "1.0.0"
+version = "1.0.1"
 description = ""
 authors = ["lavaskin <lavaskin@gmail.com>"]
 package-mode = false
@@ -19,13 +19,6 @@ curl-cffi = ">=0.10,<0.16"
 pytest = "^8.0"
 pytest-asyncio = "^1.0"
 respx = "^0.22"
-
-# Only export_requests.py uses Firestore: poetry install --with firestore-export
-[tool.poetry.group.firestore-export]
-optional = true
-
-[tool.poetry.group.firestore-export.dependencies]
-firebase-admin = "^6.5.0"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
